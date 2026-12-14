@@ -4,3 +4,4 @@ __pycache__/
 build/
 .dart_tool/
 .idea/
+.DS_Store

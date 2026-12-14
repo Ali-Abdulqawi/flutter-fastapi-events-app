@@ -1,89 +1,116 @@
-# Events App — Flutter + FastAPI
+# Events App: Flutter + FastAPI
 
-A small full-stack app: a **Flutter** client (mobile + web) that lists, shows and creates events from a **FastAPI** REST backend.
+A small full-stack app. A **Flutter** client (web, Android, iOS) lists, shows and creates events from a **FastAPI** REST backend.
 
-> 🔗 Live demo: _add your GitHub Pages link here_  ·  API docs: _add your deployed `/docs` link here_
+> 🔗 **Live demo:** _add your GitHub Pages link here_
+> 📘 **API docs:** _add your deployed `/docs` link here_
 
-![screenshot](docs/screenshot.png) <!-- add a screenshot or GIF -->
+![App screenshot](docs/screenshot.png) <!-- add a screenshot or GIF here -->
 
 ## Features
-- Event list with pull-to-refresh, loading, empty and error states (with Retry)
+- Event list with pull-to-refresh, plus loading, empty and error states (with a Retry button)
 - Event detail screen
-- Add-event form with validation and date/time picker (`POST /events`)
-- Arabic text shown right-to-left automatically
-- Light/dark theme (Material 3)
+- Add-event form with validation and a date/time picker (`POST /events`)
+- Arabic titles display right-to-left automatically
+- Light and dark theme (Material 3)
+
+## Tech stack
+| Layer | Tools |
+|-------|-------|
+| Client | Flutter, Dart, `http`, `intl` |
+| Backend | Python, FastAPI, Pydantic, Uvicorn |
 
 ## Architecture
 ```
-Flutter app (Android / iOS / Web)
+Flutter app (Web / Android / iOS)
         │  HTTP + JSON
         ▼
 FastAPI  ──  Pydantic validation  ──  in-memory store (seed data)
 ```
 
+## API endpoints
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/events` | List events, sorted by date. Optional `?q=` filters by title or location |
+| GET | `/events/{id}` | Get one event (404 if not found) |
+| POST | `/events` | Create an event (422 on invalid input) |
+
+Interactive docs are at `/docs` when the server is running.
+
 ## Project structure
 ```
 backend/
-  main.py              # FastAPI app: GET /events, GET /events/{id}, POST /events
+  main.py                 # FastAPI app and endpoints
   requirements.txt
-flutter_app/lib/
-  main.dart            # app entry + theme
-  config.dart          # API base URL (switch local / deployed here)
-  models/event.dart    # Event model + JSON parsing
-  services/api_service.dart
-  screens/             # list, detail, add
-  widgets/event_card.dart
+events_app/               # Flutter project
+  lib/
+    main.dart             # app entry and theme
+    config.dart           # API base URL (switch local / deployed here)
+    models/event.dart     # Event model and JSON parsing
+    services/api_service.dart
+    screens/              # list, detail and add-event screens
+    widgets/event_card.dart
 ```
 
 ## Run locally
 
-### 1. Backend
+**Requirements:** [Flutter SDK](https://docs.flutter.dev/get-started/install), Python 3.9+, Chrome.
+
+### 1. Start the backend
 ```bash
 cd backend
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
-Open http://localhost:8000/docs to try the endpoints.
+Check it at http://localhost:8000/events or http://localhost:8000/docs.
 
-### 2. Flutter app
-First time only — create the Flutter project and drop in the code:
+### 2. Start the Flutter app
+In a second terminal:
 ```bash
-flutter create events_app
 cd events_app
-flutter pub add http intl
-# replace the generated lib/ folder with flutter_app/lib/ from this repo
+flutter pub get
+flutter run -d chrome
 ```
-Run it:
+
+### Pointing the app at a different API
+The base URL is set in `events_app/lib/config.dart` and can be overridden at run time without editing code:
 ```bash
-flutter run -d chrome                                        # web
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000  # Android emulator
+# Android emulator (localhost there is the emulator itself, so use 10.0.2.2)
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+
+# Deployed backend
+flutter run -d chrome --dart-define=API_BASE_URL=https://YOUR-API.onrender.com
 ```
-> On the Android emulator `localhost` is the emulator itself — use `10.0.2.2`.
-> For Android, also make sure `android/app/src/main/AndroidManifest.xml` has
-> `<uses-permission android:name="android.permission.INTERNET"/>`, and for plain
-> `http://` add `android:usesCleartextTraffic="true"` to the `<application>` tag (dev only).
+For Android, make sure `android/app/src/main/AndroidManifest.xml` includes the internet permission, and for plain `http://` during development add `android:usesCleartextTraffic="true"` to the `<application>` tag.
 
 ## Deploy (free)
 
-**Backend → Render**
-1. New → Web Service → connect this repo, root directory `backend`
-2. Build: `pip install -r requirements.txt`
-3. Start: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-4. In `main.py`, set `allow_origins` to your GitHub Pages URL.
+**Backend on Render**
+1. Create a new Web Service from this repo, with root directory `backend`.
+2. Build command: `pip install -r requirements.txt`
+3. Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+4. In `main.py`, change `allow_origins` from `"*"` to your GitHub Pages URL.
 
-**Frontend → GitHub Pages**
+**Frontend on GitHub Pages**
 ```bash
+cd events_app
 flutter build web --release \
   --dart-define=API_BASE_URL=https://YOUR-API.onrender.com \
-  --base-href /events-app/
+  --base-href /flutter-fastapi-events-app/
 ```
-Push the contents of `build/web` to a `gh-pages` branch (or the `docs/` folder) and enable Pages in repo settings.
+Publish the contents of `events_app/build/web` to a `gh-pages` branch and enable Pages in the repo settings.
 
-> Free Render instances sleep when idle — the first request can take ~30–50 s. The app shows a loading spinner, then the data.
+> Free Render instances sleep when idle, so the first request can take 30–50 seconds. The app shows a loading spinner until the data arrives.
 
-## Next ideas
-- Swap the in-memory store for SQLite/PostgreSQL
-- Search bar using `GET /events?q=`
-- Turn the list into a chat front end for an AI agent
+## Troubleshooting
+- **"Could not reach the server":** the backend isn't running, or `API_BASE_URL` points to the wrong address.
+- **Blank list on the web build:** check the browser console for a CORS error and confirm `CORSMiddleware` allows your site's origin.
+- **Added events disappear after a restart:** data is stored in memory, so it resets whenever the server restarts.
+
+## Ideas for next steps
+- Replace the in-memory store with SQLite or PostgreSQL
+- Add a search bar using `GET /events?q=`
+- Add edit and delete
+- Use the app as a front end for an AI agent, for example a chat screen
