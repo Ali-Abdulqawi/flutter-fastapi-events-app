@@ -2,8 +2,8 @@
 
 A small full-stack app. A **Flutter** client (web, Android, iOS) lists, shows and creates events from a **FastAPI** REST backend.
 
-> 🔗 **Live demo:** _add your GitHub Pages link here_
-> 📘 **API docs:** _add your deployed `/docs` link here_
+> 🔗 **Live demo:** https://ali-abdulqawi.github.io/flutter-fastapi-events-app/
+> 📘 **API docs:** https://flutter-fastapi-events-app.onrender.com/docs
 
 ![App screenshot](docs/screenshot.png) <!-- add a screenshot or GIF here -->
 
